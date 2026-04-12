@@ -1,0 +1,86 @@
+.header-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.atm-title {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.instruction-text {
+  margin-bottom: 30px;
+  font-size: 1.2rem;
+  color: #555;
+  text-align: center;
+}
+
+.language-options {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.language-btn {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding-left: 30px;
+  padding: 18px 25px;
+  font-size: 1.1rem;
+  font-weight: 500;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.language-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.flag-icon {
+  font-size: 1.5rem;
+  padding-left: 130px;
+  margin-bottom: 6px;
+}
+
+.language-name {
+  flex: 1;
+  font-size: 1.5rem;
+  text-align: left;
+}
+
+.exit-btn {
+  width: 100%;
+  padding: 15px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  background-color: #dc3545 !important;
+  color: white !important;
+  border: none;
+  border-radius: 8px;
+  margin-top: 20px;
+  cursor: pointer;
+  transition: none !important;
+}
+
+.exit-btn:hover {
+  background-color: #dc3545 !important;
+  background: #dc3545 !important;
+  color: white !important;
+  transform: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  opacity: 1 !important;
+}

@@ -1,0 +1,28 @@
+<div class="atm-container">
+  <div class="atm-screen">
+    <div class="header-section">
+      <h1 class="atm-title">Select Language</h1>
+    </div>
+    
+    <p class="instruction-text">Choose Your Preferred Language</p>
+    
+    <div class="language-options">
+      <button class="language-btn" (click)="selectLanguage('english')">
+        <span class="flag-icon">🇬🇧</span>
+        <span class="language-name">English</span>
+      </button>
+      <button class="language-btn" (click)="selectLanguage('telugu')">
+        <span class="flag-icon">IN</span>
+        <span class="language-name">తెలుగు</span>
+      </button>
+      <button class="language-btn" (click)="selectLanguage('hindi')">
+        <span class="flag-icon">IN</span>
+        <span class="language-name">हिन्दी</span>
+      </button>
+    </div>
+    
+    <button class="exit-btn" (click)="exit()">
+      <span>❌ EXIT</span>
+    </button>
+  </div>
+</div>

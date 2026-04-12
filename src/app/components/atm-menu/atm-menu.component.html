@@ -1,0 +1,333 @@
+<div class="atm-container">
+  <div class="atm-screen">
+    <!-- Header -->
+    <div class="atm-header">
+      <div>
+        <h1>🏧<span class="atm-title">{{ t.title }}</span></h1>
+        <p *ngIf="currentView === 'menu'" class="atm-subtitle">{{ t.subtitle }}</p>
+      </div>
+    </div>
+    
+    <!-- Main Menu In English -->
+    <!-- atm-menu.component.html -->
+    <!--other parts of your template -->
+
+<div *ngIf="currentView === 'menu'" class="services-container">
+  <div class="services-grid">
+    <button class="service-btn" (click)="showWithdrawal()">
+      <span class="service-icon">💰</span>
+      <span class="service-text">{{ t.withdrawal }}</span> <!-- Bind text -->
+    </button>
+    
+    <button class="service-btn" (click)="showDeposit()">
+      <span class="service-icon">💳</span>
+      <span class="service-text">{{ t.deposit }}</span> <!-- Bind text -->
+    </button>
+    
+    <button class="service-btn" (click)="showTransfer()">
+      <span class="service-icon">🔄</span>
+      <span class="service-text">{{ t.transfer }}</span> <!-- Bind text -->
+    </button>
+    
+    <button class="service-btn" (click)="showPinChange()">
+      <span class="service-icon">🔐</span>
+      <span class="service-text">{{ t.pinChange }}</span> <!-- Bind text -->
+    </button>
+    
+    <button class="service-btn" (click)="generateMiniStatement()">
+      <span class="service-icon">📄</span>
+      <span class="service-text">{{ t.miniStatement }}</span> <!-- Bind text -->
+    </button>
+    
+    <button class="service-btn" (click)="showBalanceInquiry()">
+      <span class="service-icon">💵</span>
+      <span class="service-text">{{ t.balanceInquiry }}</span> <!-- Bind text -->
+    </button>
+  </div>
+  
+  <button class="btn btn-danger btn-full" (click)="exit()">
+    {{ t.exit }} <!-- Bind text -->
+  </button>
+</div>
+
+
+    <!-- PIN Entry for Secure Transactions -->
+    <!-- Pin Entry Form -->
+<div *ngIf="currentView === 'pin-entry'" class="transaction-container">
+  <h2 class="transaction-title">{{ t.enterPin }}</h2> <!-- Translated title -->
+  <form [formGroup]="pinForm" (ngSubmit)="processPinEntry()">
+    <div class="form-group">
+      <label class="form-label">{{ t.enterPin }} <span class="required">*</span></label> <!-- Translated label -->
+      <input 
+        type="password" 
+        class="form-input pin-input" 
+        formControlName="pin"
+        placeholder="••••"
+        maxlength="4"
+        pattern="[0-9]*"
+        (input)="onPinInput($event)"
+        (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+        autofocus>
+    </div>
+    <div class="button-group">
+      <button type="submit" class="btn btn-primary" [disabled]="loading">
+        {{ loading ? t.processing : t.continueBtn }} <!-- Translated text based on loading state -->
+      </button>
+      <button type="button" class="btn btn-danger" (click)="exit()">
+        {{ t.exit }} <!-- Translated text -->
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Withdrawal Form -->
+<div *ngIf="currentView === 'withdrawal'" class="transaction-container">
+  <h2 class="transaction-title">{{ t.transactionTitle }}</h2> <!-- Translated title -->
+  <form [formGroup]="amountForm" (ngSubmit)="processWithdrawal()">
+    <div class="form-group">
+      <label class="form-label">{{ t.enterAmountLabel }} <span class="required">*</span></label> <!-- Translated label -->
+      <input 
+        type="text" 
+        class="form-input amount-input" 
+        [class.invalid-input]="amountForm.get('amount')?.invalid && amountForm.get('amount')?.touched"
+        formControlName="amount"
+        placeholder="{{ t.enterAmountPlaceholder }}" 
+        minlength="3"
+        maxlength="6"
+        pattern="[0-9]*"
+        (input)="onAmountInput($event)"
+        (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+        autofocus>
+      <div *ngIf="amountForm.get('amount')?.invalid && amountForm.get('amount')?.touched" class="error-text">
+        <span *ngIf="amountForm.get('amount')?.errors?.['required']">{{ t.enterAmountLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+        <span *ngIf="amountForm.get('amount')?.errors?.['min']">  {{ t.minAmountError }}</span> <!-- Translated error -->
+        <span *ngIf="amountForm.get('amount')?.errors?.['max']">   {{ t.maxAmountError }}</span> <!-- Translated error -->
+        <span *ngIf="amountForm.get('amount')?.errors?.['divisible']">  {{ t.divisibleAmountError }}</span> <!-- Translated error -->
+      </div>
+    </div>
+
+    <div class="keypad">
+  <button type="button" class="keypad-btn" *ngFor="let num of [1,2,3,4,5,6,7,8,9,'←',0,'C']" 
+          (click)="addToAmount(num)"
+          [disabled]="num === ''"> 
+    {{ num === '←' ? '←' : num }} 
+  </button>
+</div>
+
+    <div class="button-group">
+      <button type="submit" class="btn btn-primary" [disabled]="loading || amountForm.invalid">
+        {{ loading ? t.processing : t.continueBtn }} <!-- Translated text based on loading state -->
+      </button>
+      <button type="button" class="btn btn-danger" (click)="exit()">
+        {{ t.exit }} <!-- Translated text -->
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Deposit Form -->
+<div *ngIf="currentView === 'deposit'" class="transaction-container">
+  <h2 class="transaction-title">{{ t.transactionTitleDeposit }}</h2> <!-- Translated title -->
+  <form [formGroup]="amountForm" (ngSubmit)="processDeposit()">
+    <div class="form-group">
+      <label class="form-label">{{ t.enterAmountLabel }} <span class="required">*</span></label> <!-- Translated label -->
+      <input 
+        type="text" 
+        class="form-input amount-input" 
+        [class.invalid-input]="amountForm.get('amount')?.invalid && amountForm.get('amount')?.touched"
+        formControlName="amount"
+        placeholder="{{ t.enterAmountPlaceholder }}"
+        maxlength="6"
+        pattern="[0-9]*"
+        (input)="onAmountInput($event)"
+        (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+        autofocus>
+      <div *ngIf="amountForm.get('amount')?.invalid && amountForm.get('amount')?.touched" class="error-text">
+        <span *ngIf="amountForm.get('amount')?.errors?.['required']">{{ t.enterAmountLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+        <span *ngIf="amountForm.get('amount')?.errors?.['min']"> {{ t.minAmountError }}</span> <!-- Translated error -->
+        <span *ngIf="amountForm.get('amount')?.errors?.['max']">   {{ t.maxAmountError }}</span> <!-- Translated error -->
+        <span *ngIf="amountForm.get('amount')?.errors?.['divisible']">  {{ t.divisibleAmountError }}</span>
+      </div>
+    </div>
+
+    <div class="keypad">
+  <button type="button" class="keypad-btn" *ngFor="let num of [1,2,3,4,5,6,7,8,9,'←',0,'C']" 
+          (click)="addToAmount(num)"
+          [disabled]="num === ''"> 
+    {{ num === '←' ? '←' : num }} 
+  </button>
+</div>
+
+    <div class="button-group">
+      <button type="submit" class="btn btn-primary" [disabled]="loading || amountForm.invalid">
+        {{ loading ? t.processing : t.continueBtn }} <!-- Translated text based on loading state -->
+      </button>
+      <button type="button" class="btn btn-danger" (click)="exit()">
+        {{ t.exit }} <!-- Translated text -->
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Transfer Form -->
+<div *ngIf="currentView === 'transfer'" class="transaction-container">
+  <h2 class="transaction-title">{{ t.transactionTitleTransfer }}</h2> <!-- Translated title -->
+  <form [formGroup]="transferForm" (ngSubmit)="processTransfer()">
+    <div class="form-group">
+      <label class="form-label">{{ t.enterAccountLabel }} <span class="required">*</span></label> <!-- Translated label -->
+      <input 
+        type="text" 
+        class="form-input" 
+        [class.invalid-input]="transferForm.get('accountNumber')?.invalid && transferForm.get('accountNumber')?.touched"
+        formControlName="accountNumber"
+        placeholder="{{ t.enterAccountPlaceholder }}" 
+        maxlength="11"
+        pattern="[0-9]*"
+        (input)="onAccountNumberInput($event)"
+        (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+        autofocus>
+      <div *ngIf="transferForm.get('accountNumber')?.invalid && transferForm.get('accountNumber')?.touched" class="error-text">
+        <span *ngIf="transferForm.get('accountNumber')?.errors?.['required']">{{ t.enterAccountLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+        <span *ngIf="transferForm.get('accountNumber')?.errors?.['minlength'] || transferForm.get('accountNumber')?.errors?.['maxlength']">{{ t.accountLengthError }}</span> <!-- Translated error -->
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">{{ t.enterAmountLabel }} <span class="required">*</span></label> <!-- Translated label -->
+      <input 
+        type="text" 
+        class="form-input amount-input" 
+        [class.invalid-input]="transferForm.get('amount')?.invalid && transferForm.get('amount')?.touched"
+        formControlName="amount"
+        placeholder="{{ t.enterAmountPlaceholder }}" 
+        maxlength="6"
+        pattern="[0-9]*"
+        (input)="onTransferAmountInput($event)"
+        (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()">
+      <div *ngIf="transferForm.get('amount')?.invalid && transferForm.get('amount')?.touched" class="error-text">
+        <span *ngIf="transferForm.get('amount')?.errors?.['required']">{{ t.enterAmountLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+        <span *ngIf="transferForm.get('amount')?.errors?.['min']">{{ t.minAmountError }}</span> <!-- Translated error -->
+        <span *ngIf="transferForm.get('amount')?.errors?.['max']">  {{ t.maxAmountError }}</span> <!-- Translated error -->
+      </div>
+    </div>
+
+    <div class="button-group">
+      <button type="submit" class="btn btn-primary" [disabled]="loading || transferForm.invalid">
+        {{ loading ? t.processing : t.transferBtn }} <!-- Translated text based on loading state -->
+      </button>
+      <button type="button" class="btn btn-danger" (click)="exit()">
+        {{ t.exit }} <!-- Translated text -->
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- PIN Change Form -->
+<div *ngIf="currentView === 'pin-change'" class="transaction-container">
+  <h2 class="transaction-title">{{ t.transactionTitlePinChange }}</h2> <!-- Translated title -->
+  
+  <div *ngIf="pinChangeStep === 'otp'">
+    <form [formGroup]="otpForm" (ngSubmit)="processPinChange()">
+      <div class="form-group">
+        <label class="form-label">{{ t.enterOtpLabel }} <span class="required">*</span></label> <!-- Translated label -->
+        <input 
+          type="text" 
+          class="form-input" 
+          [class.invalid-input]="otpForm.get('otp')?.invalid && otpForm.get('otp')?.touched"
+          formControlName="otp"
+          placeholder="{{ t.enterOtpPlaceholder }}"
+          maxlength="6"
+          pattern="[0-9]*"
+          (input)="formatOTP($event)"
+          (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+          autofocus>
+        <div *ngIf="otpForm.get('otp')?.invalid && otpForm.get('otp')?.touched" class="error-text">
+          <span *ngIf="otpForm.get('otp')?.errors?.['required']">{{ t.enterOtpLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+          <span *ngIf="otpForm.get('otp')?.errors?.['pattern']">{{ t.otpPatternError }}</span> <!-- Translated error -->
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">{{ t.newPinLabel }} <span class="required">*</span></label> <!-- Translated label -->
+        <input 
+          type="password" 
+          class="form-input pin-input" 
+          [class.invalid-input]="otpForm.get('newPin')?.invalid && otpForm.get('newPin')?.touched"
+          formControlName="newPin"
+          placeholder="{{ t.newPinPlaceholder }}" 
+          maxlength="4"
+          pattern="[0-9]*"
+          (input)="formatPIN($event, 'newPin')"
+          (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()">
+        <div *ngIf="otpForm.get('newPin')?.invalid && otpForm.get('newPin')?.touched" class="error-text">
+          <span *ngIf="otpForm.get('newPin')?.errors?.['required']">{{ t.newPinLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+          <span *ngIf="otpForm.get('newPin')?.errors?.['pattern']">{{ t.pinPatternError }}</span> <!-- Translated error -->
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">{{ t.confirmPinLabel }} <span class="required">*</span></label> <!-- Translated label -->
+        <input 
+          type="password" 
+          class="form-input pin-input" 
+          [class.invalid-input]="otpForm.get('confirmPin')?.invalid && otpForm.get('confirmPin')?.touched"
+          formControlName="confirmPin"
+          placeholder="{{ t.confirmPinPlaceholder }}" 
+          maxlength="4"
+          pattern="[0-9]*"
+          (input)="formatPIN($event, 'confirmPin')"
+          (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()">
+        <div *ngIf="otpForm.get('confirmPin')?.invalid && otpForm.get('confirmPin')?.touched" class="error-text">
+          <span *ngIf="otpForm.get('confirmPin')?.errors?.['required']">{{ t.confirmPinLabel }}{{ t.requiredError }}</span> <!-- Translated error -->
+          <span *ngIf="otpForm.get('confirmPin')?.errors?.['pattern']">{{ t.pinPatternError }}</span> <!-- Translated error -->
+        </div>
+        <div *ngIf="otpForm.errors?.['pinMismatch'] && otpForm.get('confirmPin')?.touched" class="error-text">
+          {{ t.pinMismatchError }} <!-- Translated error -->
+        </div>
+      </div>
+
+      <div class="button-group">
+        <button type="submit" class="btn btn-primary" [disabled]="loading || otpForm.invalid">
+          {{ loading ? t.changingPin : t.changePinBtn }} <!-- Translated text based on loading state -->
+        </button>
+        <button type="button" class="btn btn-danger" (click)="exit()">
+          {{ t.exit }} <!-- Translated text -->
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Success Message -->
+<div *ngIf="successMessage" class="success-message">
+  ✓ {{ successMessage }}
+</div>
+
+<!-- Error Message -->
+<div *ngIf="errorMessage" class="error-message">
+  ✕ {{ errorMessage }}
+</div>
+
+<!-- Thank You Screen -->
+<div *ngIf="showThankYou" class="thank-you-screen">
+  <div class="thank-you-icon">✓</div>
+  <h2 class="thank-you-title">Thank You!</h2>
+  <p class="thank-you-text">Thank you for banking with us</p>
+  <p class="bank-action-text">Your transaction has been completed successfully</p>
+  <p class="redirect-text">You will be redirected shortly...</p>
+</div>
+
+<!-- Balance Modal -->
+<div *ngIf="showBalanceModal" class="modal-overlay" (click)="showBalanceModal = false">
+  <div class="modal-content balance-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 class="modal-title">💵 {{ t.balance }}</h2> <!-- Translated text -->
+      <button class="modal-close" (click)="showBalanceModal = false">×</button>
+    </div>
+    <div class="balance-display">
+      <div class="balance-label">{{ t.availableBalance }}</div> <!-- Translated text -->
+      <div class="balance-amount">₹{{ currentBalance }}</div>
+    </div>
+    <button class="btn btn-primary btn-full" (click)="closeBalanceModal()">{{ t.okBtn }}</button> <!-- Translated text -->
+  </div>
+</div>

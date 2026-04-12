@@ -1,0 +1,6 @@
+@ATMSimulationSystem_HostAddress = http://localhost:5076
+
+GET {{ATMSimulationSystem_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

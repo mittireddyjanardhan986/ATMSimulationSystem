@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "types": [
+      "jasmine"                        // Testing framework types
+    ]
+  },
+  "files": [
+    "src/test.ts",                    // Test setup file
+    "src/polyfills.ts"               // Required for tests
+  ],
+  "include": [
+    "src/**/*.spec.ts",              // All test files
+    "src/**/*.d.ts"                  // Type definitions
+  ]
+}

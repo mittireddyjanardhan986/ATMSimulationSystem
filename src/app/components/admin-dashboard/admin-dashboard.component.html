@@ -1,0 +1,1241 @@
+<div class="admin-container">
+  <div class="atm-screen">
+    <div class="admin-header">
+      <h1 class="atm-title" style="margin: 0; color: #1a1a1a;">{{ isAdmin() ? 'Admin' : 'Manager' }} Dashboard</h1>
+      <div class="admin-nav" style="display: flex; align-items: center; gap: 15px;">
+        <button *ngIf="currentView !== 'menu'" class="btn btn-secondary" (click)="backToMenu()">← Back</button>
+        <button class="btn btn-logout" (click)="logout()">Logout</button>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div *ngIf="currentView === 'menu'" class="menu-grid">
+      <button *ngIf="isAdmin()" class="menu-btn" (click)="currentView = 'managers'">
+        <span class="menu-icon">👥</span>
+        <span class="menu-text">Manage Managers</span>
+      </button>
+      
+      <button *ngIf="isAdmin()" class="menu-btn" (click)="currentView = 'banks'">
+        <span class="menu-icon">🏦</span>
+        <span class="menu-text">Manage Banks</span>
+      </button>
+      
+      <button *ngIf="isManager()" class="menu-btn" (click)="currentView = 'customers'">
+        <span class="menu-icon">👤</span>
+        <span class="menu-text">Manage Customers</span>
+      </button>
+      
+      <button *ngIf="isManager()" class="menu-btn" (click)="currentView = 'accounts'">
+        <span class="menu-icon">💰</span>
+        <span class="menu-text">Manage Accounts</span>
+      </button>
+      
+      <button *ngIf="isManager()" class="menu-btn" (click)="currentView = 'cards'">
+        <span class="menu-icon">💳</span>
+        <span class="menu-text">Manage ATM Cards</span>
+      </button>
+      
+      <button class="menu-btn" (click)="currentView = 'reports'">
+        <span class="menu-icon">📊</span>
+        <span class="menu-text">View Reports</span>
+      </button>
+    </div>
+
+    <!-- Manager Management (Admin Only) -->
+    <div *ngIf="currentView === 'managers' && isAdmin()" class="content-section">
+      <h2 class="section-title">Manager Management</h2>
+      
+      <div class="form-container">
+        <h3 class="form-title">Add New Manager</h3>
+        <form [formGroup]="managerForm" (ngSubmit)="addManager()">
+          <div class="form-group">
+            <label class="form-label">Email <span class="required">*</span></label>
+            <input 
+              type="email" 
+              class="form-input" 
+              [class.invalid-input]="managerForm.get('email')?.invalid && managerForm.get('email')?.touched"
+              formControlName="email" 
+              placeholder="Enter manager email"
+              required>
+            <div *ngIf="managerForm.get('email')?.invalid && managerForm.get('email')?.touched" class="error-text">
+              <span *ngIf="managerForm.get('email')?.errors?.['required']">Email is required</span>
+              <span *ngIf="managerForm.get('email')?.errors?.['pattern']">Please enter a valid email address</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password <span class="required">*</span></label>
+            <input 
+              type="password" 
+              class="form-input" 
+              [class.invalid-input]="managerForm.get('password')?.invalid && managerForm.get('password')?.touched"
+              formControlName="password" 
+              placeholder="Enter password"
+              required>
+            <div *ngIf="managerForm.get('password')?.invalid && managerForm.get('password')?.touched" class="error-text">
+              <span *ngIf="managerForm.get('password')?.errors?.['required']">Password is required</span>
+              <span *ngIf="managerForm.get('password')?.errors?.['minlength']">Password must be at least 8 characters</span>
+              <span *ngIf="managerForm.get('password')?.errors?.['maxlength']">Password must be max 12 characters</span>
+              <span *ngIf="managerForm.get('password')?.errors?.['pattern']">Must contain uppercase, lowercase, number, and special character</span>
+            </div>
+          </div>
+
+          <div *ngIf="successMessage && currentView === 'managers'" class="success-message">
+            {{ successMessage }}
+          </div>
+          <div *ngIf="errorMessage && currentView === 'managers'" class="error-message">
+            {{ errorMessage }}
+          </div>
+
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            {{ isLoading ? 'Adding...' : 'Add Manager' }}
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Bank Management (Admin Only) -->
+    <div *ngIf="currentView === 'banks' && isAdmin()" class="content-section">
+      <h2 class="section-title">Bank Management</h2>
+      
+      <div class="form-container">
+        <h3 class="form-title">Add New Bank</h3>
+        <form [formGroup]="bankForm" (ngSubmit)="addBank()" class="bank-form">
+          <div class="form-group">
+            <label class="form-label">Bank Name <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="bankForm.get('bankName')?.invalid && bankForm.get('bankName')?.touched"
+              formControlName="bankName" 
+              placeholder="Enter bank name"
+              required>
+            <div *ngIf="bankForm.get('bankName')?.invalid && bankForm.get('bankName')?.touched" class="error-text">
+              <span *ngIf="bankForm.get('bankName')?.errors?.['required']">Bank name is required</span>
+              <span *ngIf="bankForm.get('bankName')?.errors?.['pattern']">Must start with capital letter and can contain only alphabets and spaces</span>
+              <span *ngIf="bankForm.get('bankName')?.errors?.['minlength']">Min 5 characters</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">IFSC Code <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="bankForm.get('ifscCode')?.invalid && bankForm.get('ifscCode')?.touched"
+              formControlName="ifscCode" 
+              placeholder="e.g., SBIN0001234"
+              maxlength="10"
+              required>
+            <div *ngIf="bankForm.get('ifscCode')?.invalid && bankForm.get('ifscCode')?.touched" class="error-text">
+              <span *ngIf="bankForm.get('ifscCode')?.errors?.['required']">IFSC code is required</span>
+              <span *ngIf="bankForm.get('ifscCode')?.errors?.['pattern']">Format: 4 letters in capital + 6 digits</span>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label">Branch <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="bankForm.get('branch')?.invalid && bankForm.get('branch')?.touched"
+              formControlName="branch" 
+              placeholder="Enter branch name"
+              required>
+            <div *ngIf="bankForm.get('branch')?.invalid && bankForm.get('branch')?.touched" class="error-text">
+              <span *ngIf="bankForm.get('branch')?.errors?.['required']">Branch name is required</span>
+              <span *ngIf="bankForm.get('branch')?.errors?.['pattern']">Must start with capital letter and can have only alphabets</span>
+              <span *ngIf="bankForm.get('branch')?.errors?.['minlength']">Min 5 characters</span>
+            </div>
+          </div>
+
+          <div *ngIf="successMessage && currentView === 'banks'" class="success-message full-width">
+            {{ successMessage }}
+          </div>
+          <div *ngIf="errorMessage && currentView === 'banks'" class="error-message full-width">
+            {{ errorMessage }}
+          </div>
+
+          <div class="full-width" style="text-align: center;">
+            <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+              {{ isLoading ? 'Adding...' : 'Add Bank' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div style="text-align: center; margin-top: 25px;">
+        <button class="btn btn-info" (click)="currentView = 'view-banks'">
+          📋 View All Banks ({{ banks.length }})
+        </button>
+      </div>
+    </div>
+
+    <!-- View All Banks Page -->
+    <div *ngIf="currentView === 'view-banks' && isAdmin()" class="content-section">
+      <h2 class="section-title">All Banks</h2>
+
+      <!-- Edit Bank Form -->
+      <div *ngIf="showEditBankForm" class="form-container">
+        <h3 class="form-title">Edit Bank</h3>
+        <form [formGroup]="bankForm" (ngSubmit)="updateBank()" class="bank-form">
+          <div class="form-group">
+            <label class="form-label">Bank Name <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="bankForm.get('bankName')?.invalid && bankForm.get('bankName')?.touched"
+              formControlName="bankName" 
+              placeholder="Enter bank name"
+              required>
+            <div *ngIf="bankForm.get('bankName')?.invalid && bankForm.get('bankName')?.touched" class="error-text">
+              <span *ngIf="bankForm.get('bankName')?.errors?.['required']">Bank name is required</span>
+              <span *ngIf="bankForm.get('bankName')?.errors?.['pattern']">Must start with capital letter and can contain only alphabets and spaces</span>
+              <span *ngIf="bankForm.get('bankName')?.errors?.['minlength']">Min 5 characters</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">IFSC Code <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="bankForm.get('ifscCode')?.invalid && bankForm.get('ifscCode')?.touched"
+              formControlName="ifscCode" 
+              placeholder="Enter IFSC code"
+              maxlength="10"
+              required>
+            <div *ngIf="bankForm.get('ifscCode')?.invalid && bankForm.get('ifscCode')?.touched" class="error-text">
+              <span *ngIf="bankForm.get('ifscCode')?.errors?.['required']">IFSC code is required</span>
+              <span *ngIf="bankForm.get('ifscCode')?.errors?.['pattern']">Format: 4 letters + 6 digits</span>
+            </div>
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label">Branch <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="bankForm.get('branch')?.invalid && bankForm.get('branch')?.touched"
+              formControlName="branch" 
+              placeholder="Enter branch name"
+              required>
+            <div *ngIf="bankForm.get('branch')?.invalid && bankForm.get('branch')?.touched" class="error-text">
+              <span *ngIf="bankForm.get('branch')?.errors?.['required']">Branch name is required</span>
+              <span *ngIf="bankForm.get('branch')?.errors?.['pattern']">Must start with capital letter and can contain only alphabets and spaces</span>
+              <span *ngIf="bankForm.get('branch')?.errors?.['minlength']">Min 5 characters</span>
+            </div>
+          </div>
+
+          <div class="full-width btn-group-center">
+            <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+              {{ isLoading ? 'Updating...' : 'Update Bank' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div *ngIf="successMessage && currentView === 'view-banks'" class="success-message">
+        {{ successMessage }}
+      </div>
+      <div *ngIf="errorMessage && currentView === 'view-banks'" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Banks Grid -->
+      <div *ngIf="banks.length > 0; else noBanks" class="cards-grid">
+        <div *ngFor="let bank of banks" class="card bank-card">
+          <div class="card-header">
+            <h4>🏦 {{ bank.bankName }}</h4>
+          </div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">IFSC:</span>
+              <span class="info-value">{{ bank.ifscCode }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Branch:</span>
+              <span class="info-value">{{ bank.branch }}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-secondary btn-sm" (click)="editBank(bank)">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" (click)="deleteBank(bank.bankId)">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noBanks>
+        <div class="empty-state">
+          <h3>No Banks Found</h3>
+          <p>Add your first bank to get started.</p>
+          <button class="btn btn-primary" (click)="currentView = 'banks'">
+            ➕ Add New Bank
+          </button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Customer Management (Manager Only) -->
+    <div *ngIf="currentView === 'customers' && isManager()" class="content-section">
+      <h2 class="section-title">Customer Management</h2>
+
+      <!-- Manager Mobile Verification -->
+      <div *ngIf="!managerVerified" class="verification-box">
+        <h3>Verify Your Mobile Number</h3>
+        <form [formGroup]="verificationForm" (ngSubmit)="verifyManager()">
+          <div class="form-group">
+            <label class="form-label">Mobile Number <span class="required">*</span></label>
+            <input 
+              type="tel" 
+              class="form-input" 
+              [class.invalid-input]="verificationForm.get('mobile')?.invalid && verificationForm.get('mobile')?.touched"
+              formControlName="mobile" 
+              placeholder="Enter your mobile number"
+              maxlength="10"
+              required>
+            <div *ngIf="verificationForm.get('mobile')?.invalid && verificationForm.get('mobile')?.touched" class="error-text">
+              <span *ngIf="verificationForm.get('mobile')?.errors?.['required']">Mobile number is required</span>
+              <span *ngIf="verificationForm.get('mobile')?.errors?.['pattern']">Enter valid 10-digit mobile number</span>
+            </div>
+          </div>
+          <div *ngIf="otpSent" class="form-group">
+            <label class="form-label">OTP <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="verificationForm.get('otp')?.invalid && verificationForm.get('otp')?.touched"
+              formControlName="otp" 
+              placeholder="Enter 4-digit OTP"
+              maxlength="4"
+              required>
+            <div *ngIf="verificationForm.get('otp')?.invalid && verificationForm.get('otp')?.touched" class="error-text">
+              <span *ngIf="verificationForm.get('otp')?.errors?.['required']">OTP is required</span>
+              <span *ngIf="verificationForm.get('otp')?.errors?.['minlength']">OTP must be 4 digits</span>
+              <span *ngIf="verificationForm.get('otp')?.errors?.['maxlength']">OTP must be 4 digits</span>
+              <span *ngIf="verificationForm.get('otp')?.errors?.['pattern']">OTP must contain only numbers</span>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            {{ isLoading ? 'Processing...' : (otpSent ? 'Verify OTP' : 'Send OTP') }}
+          </button>
+        </form>
+      </div>
+
+      <!-- Customer Operations -->
+      <div *ngIf="managerVerified">
+        <!-- Customer Verification Step -->
+        <div *ngIf="customerVerificationStep !== 'verified' && !editingCustomer" class="verification-box">
+          <h3>Customer Id Creation</h3>
+          <form [formGroup]="customerVerificationForm">
+            <!-- Mobile Number Field -->
+            <div class="form-group">
+              <label class="form-label">Mobile Number <span class="required">*</span></label>
+              <input
+                type="tel"
+                class="form-input"
+                [class.invalid-input]="customerVerificationForm.get('mobile')?.invalid && customerVerificationForm.get('mobile')?.touched"
+                formControlName="mobile"
+                placeholder="Enter 10-digit mobile number"
+                maxlength="10"
+                [readonly]="customerOtpSent"
+                required>
+              <div *ngIf="customerVerificationForm.get('mobile')?.invalid && customerVerificationForm.get('mobile')?.touched" class="error-text">
+                <span *ngIf="customerVerificationForm.get('mobile')?.errors?.['required']">Mobile number is required</span>
+                <span *ngIf="customerVerificationForm.get('mobile')?.errors?.['pattern']">Mobile number must start with a number from 6-9 and total 10 digits</span>
+              </div>
+            </div>
+
+            <!-- Email Field -->
+            <div class="form-group">
+              <label class="form-label">Email <span class="required">*</span></label>
+              <input
+                type="email"
+                class="form-input"
+                [class.invalid-input]="customerVerificationForm.get('email')?.invalid && customerVerificationForm.get('email')?.touched"
+                formControlName="email"
+                placeholder="Enter email address"
+                [readonly]="customerOtpSent"
+                required>
+              <div *ngIf="customerVerificationForm.get('email')?.invalid && customerVerificationForm.get('email')?.touched" class="error-text">
+                <span *ngIf="customerVerificationForm.get('email')?.errors?.['required']">Email is required</span>
+                <span *ngIf="customerVerificationForm.get('email')?.errors?.['pattern']">Enter a valid email address</span>
+              </div>
+            </div>
+
+            <!-- OTP Field -->
+            <div class="form-group" *ngIf="customerOtpSent">
+              <label class="form-label">OTP <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                [class.invalid-input]="customerVerificationForm.get('otp')?.invalid && customerVerificationForm.get('otp')?.touched"
+                formControlName="otp"
+                placeholder="Enter 6-digit OTP"
+                maxlength="6"
+                required>
+              <div *ngIf="customerVerificationForm.get('otp')?.invalid && customerVerificationForm.get('otp')?.touched" class="error-text">
+                <span *ngIf="customerVerificationForm.get('otp')?.errors?.['required']">OTP is required</span>
+                <span *ngIf="customerVerificationForm.get('otp')?.errors?.['minlength']">OTP must be 6 digits</span>
+                <span *ngIf="customerVerificationForm.get('otp')?.errors?.['maxlength']">OTP must be 6 digits</span>
+                <span *ngIf="customerVerificationForm.get('otp')?.errors?.['pattern']">OTP must contain only numbers</span>
+              </div>
+            </div>
+
+            <div *ngIf="successMessage && customerVerificationStep !== 'verified'" class="success-message">
+              {{ successMessage }}
+            </div>
+            <div *ngIf="errorMessage && customerVerificationStep !== 'verified'" class="error-message">
+              {{ errorMessage }}
+            </div>
+
+            <button 
+              *ngIf="!customerOtpSent" 
+              type="button" 
+              class="btn btn-primary" 
+              (click)="sendCustomerOTP()" 
+              [disabled]="isLoading">
+              {{ isLoading ? 'Sending...' : 'Send OTP' }}
+            </button>
+            <button 
+              *ngIf="customerOtpSent" 
+              type="button" 
+              class="btn btn-primary" 
+              (click)="verifyCustomerOTP()" 
+              [disabled]="isLoading">
+              {{ isLoading ? 'Verifying...' : 'Verify OTP' }}
+            </button>
+            <button 
+              *ngIf="customerOtpSent" 
+              type="button" 
+              class="btn btn-secondary" 
+              (click)="resetCustomerVerification()"
+              style="margin-left: 10px;">
+              Reset
+            </button>
+          </form>
+        </div>
+
+        <!-- Customer Form -->
+        <div *ngIf="customerVerificationStep === 'verified' || editingCustomer" class="form-container">
+          <h3 class="form-title">{{ editingCustomer ? 'Edit Customer' : 'Add New Customer' }}</h3>
+          <form [formGroup]="customerForm" (ngSubmit)="editingCustomer ? updateCustomer() : addCustomer()" class="customer-form">
+            
+            <!-- First Name -->
+            <div class="form-group">
+              <label class="form-label">First Name <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('firstName')?.invalid && customerForm.get('firstName')?.touched"
+                formControlName="firstName"
+                placeholder="Enter first name"
+                required>
+              <div *ngIf="customerForm.get('firstName')?.invalid && customerForm.get('firstName')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('firstName')?.errors?.['required']">First name is required</span>
+                <span *ngIf="customerForm.get('firstName')?.errors?.['pattern']">First name must contain only Alphabets</span>
+              </div>
+            </div>
+
+            <!-- Middle Name -->
+            <div class="form-group">
+              <label class="form-label">Middle Name</label>
+              <input
+                type="text"
+                class="form-input"
+                formControlName="middleName"
+                placeholder="Enter middle name (optional)">
+            </div>
+
+            <!-- Last Name -->
+            <div class="form-group">
+              <label class="form-label">Last Name <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('lastName')?.invalid && customerForm.get('lastName')?.touched"
+                formControlName="lastName"
+                placeholder="Enter last name"
+                required>
+              <div *ngIf="customerForm.get('lastName')?.invalid && customerForm.get('lastName')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('lastName')?.errors?.['required']">Last name is required</span>
+                <span *ngIf="customerForm.get('lastName')?.errors?.['pattern']">Last name must contain only Alphabets</span>
+              </div>
+            </div>
+
+            <!-- Email -->
+            <div class="form-group">
+              <label class="form-label">Email <span class="required">*</span></label>
+              <input
+                type="email"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('email')?.invalid && customerForm.get('email')?.touched"
+                formControlName="email"
+                placeholder="Enter email address"
+                [readonly]="!editingCustomer"
+                required>
+              <div *ngIf="customerForm.get('email')?.invalid && customerForm.get('email')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('email')?.errors?.['required']">Email is required</span>
+                <span *ngIf="customerForm.get('email')?.errors?.['pattern']">Enter a valid email address</span>
+              </div>
+            </div>
+
+            <!-- Mobile Number -->
+            <div class="form-group">
+              <label class="form-label">Mobile Number <span class="required">*</span></label>
+              <input
+                type="tel"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('mobileNumber')?.invalid && customerForm.get('mobileNumber')?.touched"
+                formControlName="mobileNumber"
+                placeholder="Enter 10-digit mobile number"
+                maxlength="10"
+                [readonly]="!editingCustomer"
+                required>
+              <div *ngIf="customerForm.get('mobileNumber')?.invalid && customerForm.get('mobileNumber')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('mobileNumber')?.errors?.['required']">Mobile number is required</span>
+                <span *ngIf="customerForm.get('mobileNumber')?.errors?.['pattern']">Mobile number must start with 6-9 and be 10 digits</span>
+              </div>
+              
+              <!-- OTP verification for mobile number change -->
+              <div *ngIf="editingCustomer && isMobileNumberChanged() && !customerUpdateOtpVerified">
+                <button 
+                  type="button" 
+                  class="btn btn-sm btn-info" 
+                  (click)="sendCustomerUpdateOTP()"
+                  style="margin-top: 5px;">
+                  {{ customerUpdateOtpSent ? 'Resend OTP' : 'Verify New Mobile' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- OTP Verification for Mobile Update -->
+            <div *ngIf="editingCustomer && customerUpdateOtpSent && !customerUpdateOtpVerified" class="form-group" [formGroup]="customerUpdateOtpForm">
+              <label class="form-label">Enter OTP <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                [class.invalid-input]="customerUpdateOtpForm.get('otp')?.invalid && customerUpdateOtpForm.get('otp')?.touched"
+                formControlName="otp"
+                placeholder="Enter 6-digit OTP"
+                maxlength="6">
+              <div *ngIf="customerUpdateOtpForm.get('otp')?.invalid && customerUpdateOtpForm.get('otp')?.touched" class="error-text">
+                <span *ngIf="customerUpdateOtpForm.get('otp')?.errors?.['required']">OTP is required</span>
+                <span *ngIf="customerUpdateOtpForm.get('otp')?.errors?.['minlength']">OTP must be 6 digits</span>
+                <span *ngIf="customerUpdateOtpForm.get('otp')?.errors?.['maxlength']">OTP must be 6 digits</span>
+                <span *ngIf="customerUpdateOtpForm.get('otp')?.errors?.['pattern']">OTP must contain only numbers</span>
+              </div>
+              <button 
+                type="button" 
+                class="btn btn-sm btn-primary" 
+                (click)="verifyCustomerUpdateOTP()"
+                style="margin-top: 5px;">
+                Verify OTP
+              </button>
+            </div>
+
+            <!-- Aadhar Number -->
+            <div class="form-group">
+              <label class="form-label">Aadhar Number <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('aadharNumber')?.invalid && customerForm.get('aadharNumber')?.touched"
+                formControlName="aadharNumber"
+                placeholder="Enter 12-digit Aadhar number"
+                maxlength="12"
+                required>
+              <div *ngIf="customerForm.get('aadharNumber')?.invalid && customerForm.get('aadharNumber')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('aadharNumber')?.errors?.['required']">Aadhar number is required</span>
+                <span *ngIf="customerForm.get('aadharNumber')?.errors?.['pattern']">Aadhar number must be in digits</span>
+                <span *ngIf="customerForm.get('aadharNumber')?.errors?.['minlength']">Aadhar number must be exactly 12 digits</span>
+                <span *ngIf="customerForm.get('aadharNumber')?.errors?.['maxlength']">Aadhar number must be exactly 12 digits</span>
+              </div>
+            </div>
+
+            <!-- PAN Number -->
+            <div class="form-group">
+              <label class="form-label">PAN Number <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('panNumber')?.invalid && customerForm.get('panNumber')?.touched"
+                formControlName="panNumber"
+                placeholder="Enter PAN number (e.g., ABCDE1234F)"
+                maxlength="10"
+                required>
+              <div *ngIf="customerForm.get('panNumber')?.invalid && customerForm.get('panNumber')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('panNumber')?.errors?.['required']">PAN number is required</span>
+                <span *ngIf="customerForm.get('panNumber')?.errors?.['pattern']">PAN must be in format: 5 letters, 4 digits, 1 letter (e.g., ABCDE1234F)</span>
+              </div>
+            </div>
+
+            <!-- Aadhaar File Upload -->
+            <div class="form-group">
+              <label class="form-label">Aadhaar Document <span *ngIf="!editingCustomer" class="required">*</span></label>
+              <input
+                type="file"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('aadhaarFile')?.invalid && customerForm.get('aadhaarFile')?.touched"
+                (change)="onAadhaarFileSelected($event)"
+                accept=".pdf,.jpg,.jpeg,.png"
+                [required]="!editingCustomer">
+              <div *ngIf="customerForm.get('aadhaarFile')?.invalid && customerForm.get('aadhaarFile')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('aadhaarFile')?.errors?.['required']">Aadhaar document is required</span>
+                <span *ngIf="customerForm.get('aadhaarFile')?.errors?.['required']">Aadhaar document can be .pdf,.jpeg,.jpg,.png</span>
+              </div>
+              <small *ngIf="editingCustomer" class="form-hint">Leave empty to keep existing document</small>
+            </div>
+
+            <!-- PAN File Upload -->
+            <div class="form-group">
+              <label class="form-label">PAN Document <span *ngIf="!editingCustomer" class="required">*</span></label>
+              <input
+                type="file"
+                class="form-input"
+                [class.invalid-input]="customerForm.get('panFile')?.invalid && customerForm.get('panFile')?.touched"
+                (change)="onPanFileSelected($event)"
+                accept=".pdf,.jpg,.jpeg,.png"
+                [required]="!editingCustomer">
+              <div *ngIf="customerForm.get('panFile')?.invalid && customerForm.get('panFile')?.touched" class="error-text">
+                <span *ngIf="customerForm.get('panFile')?.errors?.['required']">PAN document is required</span>
+              </div>
+              <small *ngIf="editingCustomer" class="form-hint">Leave empty to keep existing document</small>
+            </div>
+
+            <div *ngIf="successMessage && (customerVerificationStep === 'verified' || editingCustomer)" class="success-message" style="grid-column: 1 / -1;">
+              {{ successMessage }}
+            </div>
+            <div *ngIf="errorMessage && (customerVerificationStep === 'verified' || editingCustomer)" class="error-message" style="grid-column: 1 / -1;">
+              {{ errorMessage }}
+            </div>
+
+            <div class="form-actions" style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+                {{ isLoading ? 'Processing...' : (editingCustomer ? 'Update Customer' : 'Add Customer') }}
+              </button>
+              <button *ngIf="editingCustomer" type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+              <button *ngIf="!editingCustomer" type="button" class="btn btn-secondary" (click)="resetCustomerVerification()">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- View All Customers Button -->
+        <div *ngIf="!editingCustomer" style="text-align: center; margin-top: 25px;">
+          <button class="btn btn-info" (click)="currentView = 'view-customers'; loadCustomers()">
+            📋 View All Customers ({{ customers.length }})
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- View All Customers Page -->
+    <div *ngIf="currentView === 'view-customers' && isManager()" class="content-section">
+      <h2 class="section-title">All Customers</h2>
+
+      <div *ngIf="successMessage && currentView === 'view-customers'" class="success-message">
+        {{ successMessage }}
+      </div>
+      <div *ngIf="errorMessage && currentView === 'view-customers'" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Customers Grid -->
+      <div *ngIf="customers.length > 0; else noCustomers" class="cards-grid">
+        <div *ngFor="let customer of customers" class="card customer-card">
+          <div class="card-header">
+            <h4>👤 {{ customer.firstName }} {{ customer.lastName }}</h4>
+          </div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Customer ID:</span>
+              <span class="info-value">{{ customer.customerId || 'N/A' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Email:</span>
+              <span class="info-value">{{ customer.email || 'N/A' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Mobile:</span>
+              <span class="info-value">{{ customer.mobileNumber || 'N/A' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Aadhar:</span>
+              <span class="info-value">{{ customer.aadharNumber || 'N/A' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">PAN:</span>
+              <span class="info-value">{{ customer.panNumber || 'N/A' }}</span>
+            </div>
+            <div class="info-row" *ngIf="customer.middleName">
+              <span class="info-label">Middle Name:</span>
+              <span class="info-value">{{ customer.middleName }}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-secondary btn-sm" (click)="editCustomer(customer); currentView = 'customers'">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" (click)="deleteCustomer(customer.customerId)">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noCustomers>
+        <div class="empty-state">
+          <h3>No Customers Found</h3>
+          <p>Add your first customer to get started.</p>
+          <button class="btn btn-primary" (click)="currentView = 'customers'">
+            ➕ Add New Customer
+          </button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Account Management (Manager Only) -->
+    <div *ngIf="currentView === 'accounts' && isManager()" class="content-section">
+      <h2 class="section-title">Account Management</h2>
+
+      <div class="form-container">
+        <h3 class="form-title">{{ editingAccount ? 'Edit Account' : 'Create New Account' }}</h3>
+        <form [formGroup]="accountForm" (ngSubmit)="editingAccount ? updateAccount() : createAccount()" class="account-form">
+          
+          <!-- Create Account Fields -->
+          <div *ngIf="!editingAccount" style="grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <!-- Customer Selection with Search -->
+            <div class="form-group">
+              <label class="form-label">Select Customer <span class="required">*</span></label>
+              <input 
+                type="text" 
+                class="form-input"
+                [class.invalid-input]="accountForm.get('customerId')?.invalid && accountForm.get('customerId')?.touched"
+                formControlName="customerId"
+                list="customerList"
+                placeholder="🔍 Type or select customer..."
+                required>
+              <datalist id="customerList">
+                <option *ngFor="let customer of customers" [value]="customer.customerId">
+                  {{ customer.firstName }} {{ customer.lastName }} - {{ customer.customerId }}
+                </option>
+              </datalist>
+              <div *ngIf="accountForm.get('customerId')?.invalid && accountForm.get('customerId')?.touched" class="error-text">
+                <span *ngIf="accountForm.get('customerId')?.errors?.['required']">Customer selection is required</span>
+                <span *ngIf="accountForm.get('customerId')?.errors?.['pattern']">Invalid customer ID format</span>
+              </div>
+            </div>
+
+            <!-- Bank Selection with Search -->
+            <div class="form-group">
+              <label class="form-label">Select Bank <span class="required">*</span></label>
+              <input 
+                type="text" 
+                class="form-input"
+                [class.invalid-input]="accountForm.get('bankId')?.invalid && accountForm.get('bankId')?.touched"
+                formControlName="bankId"
+                list="bankList"
+                placeholder="🔍 Type or select bank..."
+                required>
+              <datalist id="bankList">
+                <option *ngFor="let bank of banks" [value]="bank.bankId">
+                  {{ bank.bankName }} - {{ bank.branch }}
+                </option>
+              </datalist>
+              <div *ngIf="accountForm.get('bankId')?.invalid && accountForm.get('bankId')?.touched" class="error-text">
+                <span *ngIf="accountForm.get('bankId')?.errors?.['required']">Bank selection is required</span>
+              </div>
+            </div>
+
+            <!-- Account Type -->
+            <div class="form-group">
+              <label class="form-label">Account Type <span class="required">*</span></label>
+              <select 
+                class="form-input" 
+                [class.invalid-input]="accountForm.get('accountType')?.invalid && accountForm.get('accountType')?.touched"
+                formControlName="accountType"
+                required>
+                <option value="">Select Account Type</option>
+                <option *ngFor="let type of getAccountTypeOptions()" [value]="type.value">
+                  {{ type.label }}
+                </option>
+              </select>
+              <div *ngIf="accountForm.get('accountType')?.invalid && accountForm.get('accountType')?.touched" class="error-text">
+                <span *ngIf="accountForm.get('accountType')?.errors?.['required']">Account type selection is required</span>
+              </div>
+            </div>
+
+            <!-- Account Status -->
+            <div class="form-group">
+              <label class="form-label">Account Status <span class="required">*</span></label>
+              <select 
+                class="form-input" 
+                [class.invalid-input]="accountForm.get('accountStatus')?.invalid && accountForm.get('accountStatus')?.touched"
+                formControlName="accountStatus"
+                required>
+                <option value="">Select Status</option>
+                <option *ngFor="let status of getAccountStatusOptions()" [value]="status.value">
+                  {{ status.label }}
+                </option>
+              </select>
+              <div *ngIf="accountForm.get('accountStatus')?.invalid && accountForm.get('accountStatus')?.touched" class="error-text">
+                <span *ngIf="accountForm.get('accountStatus')?.errors?.['required']">Account status is required</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Edit Account - Read-only Info -->
+          <div *ngIf="editingAccount" style="grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+            <div class="form-group">
+              <label class="form-label">Account Number</label>
+              <input type="text" class="form-input readonly-input" [value]="editingAccount.accountNumber" readonly>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Customer</label>
+              <input type="text" class="form-input readonly-input" [value]="getCustomerName(editingAccount.customerId)" readonly>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Bank</label>
+              <input type="text" class="form-input readonly-input" [value]="editingAccount.bankName || 'Unknown Bank'" readonly>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Account Type</label>
+              <input type="text" class="form-input readonly-input" [value]="getAccountTypeName(editingAccount.accountType)" readonly>
+            </div>
+
+            <!-- Account Status (Editable) -->
+            <div class="form-group">
+              <label class="form-label">Account Status <span class="required">*</span></label>
+              <select 
+                class="form-input" 
+                [class.invalid-input]="accountForm.get('accountStatus')?.invalid && accountForm.get('accountStatus')?.touched"
+                formControlName="accountStatus"
+                required>
+                <option value="">Select Status</option>
+                <option *ngFor="let status of getAccountStatusOptions()" [value]="status.value">
+                  {{ status.label }}
+                </option>
+              </select>
+              <div *ngIf="accountForm.get('accountStatus')?.invalid && accountForm.get('accountStatus')?.touched" class="error-text">
+                <span *ngIf="accountForm.get('accountStatus')?.errors?.['required']">Account status is required</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Balance / Initial Deposit -->
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label class="form-label">{{ editingAccount ? 'Account Balance' : 'Initial Deposit' }} <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input" 
+              [class.invalid-input]="accountForm.get('initialDeposit')?.invalid && accountForm.get('initialDeposit')?.touched"
+              formControlName="initialDeposit" 
+              [placeholder]="editingAccount ? 'Enter new balance (e.g., 1,00,000)' : 'Enter initial deposit (min ₹1,000)'"
+              (input)="formatCurrency($event)"
+              required>
+            <div *ngIf="accountForm.get('initialDeposit')?.invalid && accountForm.get('initialDeposit')?.touched" class="error-text">
+              <span *ngIf="accountForm.get('initialDeposit')?.errors?.['required']">{{ editingAccount ? 'Balance' : 'Initial deposit' }} is required</span>
+              <span *ngIf="accountForm.get('initialDeposit')?.errors?.['min']">Amount must be at least ₹1,000</span>
+              <span *ngIf="accountForm.get('initialDeposit')?.errors?.['pattern']">Please enter only numbers</span>
+            </div>
+          </div>
+
+          <div *ngIf="errorMessage && currentView === 'accounts' && !searchAccountNumber && !searchCustomerId" class="error-message" style="grid-column: 1 / -1;">
+            {{ errorMessage }}
+          </div>
+
+          <div *ngIf="successMessage && currentView === 'accounts'" class="success-message" style="grid-column: 1 / -1;">
+            {{ successMessage }}
+          </div>
+
+          <div class="form-actions" style="grid-column: 1 / -1;">
+            <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+              {{ isLoading ? 'Processing...' : (editingAccount ? 'Update Account' : 'Create Account') }}
+            </button>
+            <button *ngIf="editingAccount" type="button" class="btn btn-secondary" (click)="cancelEdit()">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Search Accounts -->
+      <div class="search-section">
+        <h4>Search Accounts</h4>
+        <div class="search-row">
+          <input 
+            type="text" 
+            class="form-input" 
+            [(ngModel)]="searchAccountNumber" 
+            placeholder="Enter 11-digit Account Number" 
+            maxlength="11"
+            (keypress)="onAccountNumberKeypress($event)"
+            (input)="onAccountNumberInput($event)">
+          <button class="btn btn-info" (click)="searchByAccountNumber()" [disabled]="!isValidAccountNumber()">Search by Account</button>
+        </div>
+        <div *ngIf="errorMessage && searchAccountNumber && !searchResults.length" class="error-message" style="margin-top: 5px;">
+          {{ errorMessage }}
+        </div>
+        <div class="search-row">
+          <input 
+            type="text" 
+            class="form-input" 
+            [(ngModel)]="searchCustomerId" 
+            placeholder="Enter Customer ID (CUST + 6 digits)" 
+            maxlength="10"
+            (keypress)="onCustomerIdKeypress($event)"
+            (input)="onCustomerIdInput($event)">
+          <button class="btn btn-info" (click)="searchByCustomerId() " [disabled]="!isValidCustomerId()">Search by Customer</button>
+        </div>
+        <div *ngIf="errorMessage && searchCustomerId && !searchResults.length" class="error-message" style="margin-top: 5px;">
+          {{ errorMessage }}
+        </div>
+      </div>
+
+      <!-- View All Accounts Button -->
+      <div *ngIf="!editingAccount" style="text-align: center; margin-top: 25px;">
+        <button class="btn btn-info" (click)="currentView = 'view-accounts'; loadAccounts()">
+          📋 View All Accounts ({{ accounts.length }})
+        </button>
+      </div>
+
+      <!-- Search Results -->
+      <div *ngIf="searchResults.length > 0 && (searchAccountNumber || searchCustomerId)" style="margin-top: 30px;">
+        <h3 class="section-title">Search Results</h3>
+        <div class="list-items">
+          <div *ngFor="let account of searchResults" class="list-item">
+            <div class="item-info">
+              <strong>Account: {{ account.accountNumber }}</strong>
+              <span>Customer ID: {{ account.customerId }}</span>
+              <span>Balance: ₹{{ account.balance | number:'1.2-2' }}</span>
+              <span>Type: {{ getAccountTypeName(account.accountType) }}</span>
+              <span [class]="'info-value status-' + (account.status?.toString() || 'active').toLowerCase()">Status: {{ account.status || 'Active' }}</span>
+            </div>
+            <div class="item-actions">
+              <button class="btn btn-secondary btn-sm" (click)="editAccount(account)">Edit</button>
+              <button class="btn btn-danger btn-sm" (click)="deleteAccount(account.accountNumber)">Delete</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View All Accounts Page -->
+    <div *ngIf="currentView === 'view-accounts' && isManager()" class="content-section">
+      <h2 class="section-title">All Accounts</h2>
+
+      <div *ngIf="successMessage && currentView === 'view-accounts'" class="success-message">
+        {{ successMessage }}
+      </div>
+      <div *ngIf="errorMessage && currentView === 'view-accounts'" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <!-- Accounts Grid -->
+      <div *ngIf="accounts.length > 0; else noAccounts" class="cards-grid">
+        <div *ngFor="let account of accounts" class="card account-card">
+          <div class="card-header">
+            <h4>💰 {{ getCustomerName(account.customerId) }}</h4>
+          </div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Account Number:</span>
+              <span class="info-value">{{ account.accountNumber }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Customer ID:</span>
+              <span class="info-value">{{ account.customerId }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Balance:</span>
+              <span class="info-value">₹{{ account.balance | number:'1.2-2' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Account Type:</span>
+              <span class="info-value">{{ getAccountTypeName(account.accountType) }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Status:</span>
+              <span [class]="'info-value status-' + (account.status?.toString() || 'active').toLowerCase()">{{ account.status || 'Active' }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Bank:</span>
+              <span class="info-value">{{ account.bankName || 'Unknown Bank' }}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-secondary btn-sm" (click)="editAccount(account); currentView = 'accounts'">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" (click)="deleteAccount(account.accountNumber)">🗑️ Delete</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noAccounts>
+        <div class="empty-state">
+          <h3>No Accounts Found</h3>
+          <p>Create your first account to get started.</p>
+          <button class="btn btn-primary" (click)="currentView = 'accounts'">
+            ➕ Create New Account
+          </button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- ATM Card Management (Manager Only) -->
+    <div *ngIf="currentView === 'cards' && isManager()" class="content-section">
+      <h2 class="section-title">ATM Card Management</h2>
+
+      <div class="form-container">
+        <h3 class="form-title">Issue New ATM Card</h3>
+        <form [formGroup]="cardForm" (ngSubmit)="issueCard()">
+          <div class="form-group">
+            <label class="form-label">Select Account <span class="required">*</span></label>
+            <input 
+              type="text" 
+              class="form-input"
+              [class.invalid-input]="cardForm.get('accountNumber')?.invalid && cardForm.get('accountNumber')?.touched"
+              formControlName="accountNumber"
+              list="accountList"
+              placeholder="🔍 Type or select account..."
+              required>
+            <datalist id="accountList">
+              <option *ngFor="let account of accounts" [value]="account.accountNumber">
+                {{ getAccountDisplayText(account) }}
+              </option>
+            </datalist>
+            <div *ngIf="cardForm.get('accountNumber')?.invalid && cardForm.get('accountNumber')?.touched" class="error-text">
+              <span *ngIf="cardForm.get('accountNumber')?.errors?.['required']">Account selection is required</span>
+              <span *ngIf="cardForm.get('accountNumber')?.errors?.['pattern']">Invalid account number format (must be 11 digits)</span>
+            </div>
+          </div>
+
+          <div *ngIf="successMessage && currentView === 'cards' && successMessage.includes('Card created')" class="success-message">
+            {{ successMessage }}
+          </div>
+
+          <div *ngIf="errorMessage && currentView === 'cards' && (errorMessage.includes('Card already exists') || errorMessage.includes('Failed to issue'))" class="error-message">
+            {{ errorMessage }}
+          </div>
+
+          <button type="submit" class="btn btn-primary" [disabled]="isLoading">
+            {{ isLoading ? 'Processing...' : 'Issue ATM Card' }}
+          </button>
+        </form>
+      </div>
+
+      <!-- Search Card -->
+      <div class="search-section">
+        <h4>Search ATM Card</h4>
+        <div class="search-row">
+          <input 
+            type="text" 
+            class="form-input" 
+            [(ngModel)]="searchCardAccount" 
+            placeholder="Enter 11-digit Account Number" 
+            maxlength="11"
+            (keypress)="onAccountNumberKeypress($event)"
+            (input)="onCardAccountInput($event)">
+          <button class="btn btn-info" (click)="searchCardByAccount()" [disabled]="!isValidCardAccountNumber()">Search Card</button>
+        </div>
+      </div>
+
+      <!-- View All ATM Cards Button -->
+      <div style="text-align: center; margin-top: 25px;">
+        <button class="btn btn-info" (click)="currentView = 'view-cards'; loadATMCards()">
+          📋 View All ATM Cards
+        </button>
+      </div>
+
+      <!-- Cards List (Search Results) -->
+      <div *ngIf="atmCards.length > 0 && currentView === 'cards'" style="margin-top: 30px;">
+        <h3 class="section-title">Search Results</h3>
+        <div class="list-items">
+          <div *ngFor="let card of atmCards" class="list-item">
+            <div class="item-info" *ngIf="editingCard?.cardNumber !== card.cardNumber">
+              <strong>Card: {{ card.cardNumber }}</strong>
+              <span>Account: {{ card.accountNumber }}</span>
+              <span>Expiry: {{ card.expiryDate | date:'MM/yy' }}</span>
+              <span>Status: <span [class]="'status-' + card.status">{{ card.status }}</span></span>
+            </div>
+            <div class="item-info" *ngIf="editingCard?.cardNumber === card.cardNumber">
+              <strong>Card: {{ card.cardNumber }}</strong>
+              <span>Account: {{ card.accountNumber }}</span>
+              <span>Expiry: {{ card.expiryDate | date:'MM/yy' }}</span>
+              <div style="margin-top: 10px;">
+                <label>Status: </label>
+                <select [(ngModel)]="editingCardStatus" class="form-input" style="width: auto; display: inline-block; margin-left: 5px;">
+                  <option [value]="0">Active</option>
+                  <option [value]="1">Blocked</option>
+                  <option [value]="2">Expired</option>
+                  <option [value]="3">Stolen</option>]
+                </select>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button *ngIf="editingCard?.cardNumber !== card.cardNumber" class="btn btn-secondary btn-sm" (click)="editCard(card)">✏️ Edit</button>
+              <button *ngIf="editingCard?.cardNumber === card.cardNumber" class="btn btn-primary btn-sm" (click)="updateCard()" [disabled]="isLoading">{{ isLoading ? 'Saving...' : 'Save' }}</button>
+              <button *ngIf="editingCard?.cardNumber === card.cardNumber" class="btn btn-secondary btn-sm" (click)="cancelCardEdit()">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="errorMessage && currentView === 'cards' && errorMessage.includes('No card found')" class="error-message">
+        {{ errorMessage }}
+      </div>
+    </div>
+
+    <!-- View All ATM Cards Page -->
+    <div *ngIf="currentView === 'view-cards' && isManager()" class="content-section">
+      <h2 class="section-title">All ATM Cards</h2>
+
+      <div *ngIf="successMessage && currentView === 'view-cards'" class="success-message">
+        {{ successMessage }}
+      </div>
+      <div *ngIf="errorMessage && currentView === 'view-cards'" class="error-message">
+        {{ errorMessage }}
+      </div>
+
+      <!-- ATM Cards Grid -->
+      <div *ngIf="atmCards.length > 0; else noCards" class="cards-grid">
+        <div *ngFor="let card of atmCards" class="card atm-card">
+          <div class="card-header">
+            <h4>{{getCustomerFullName(card.accountNumber)}}</h4>
+          </div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Card Number:</span>
+              <span class="info-value">****-****-****-{{ card.cardNumber.slice(-4) }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Account:</span>
+              <span class="info-value">{{ card.accountNumber }}</span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Expiry Date:</span>
+              <span class="info-value">{{ card.expiryDate | date:'MM/yy' }}</span>
+            </div>
+            <div class="info-row" *ngIf="editingCard?.cardNumber !== card.cardNumber">
+              <span class="info-label">Status:</span>
+              <span [class]="'info-value status-' + card.status">{{ card.status }}</span> 
+            </div>
+            <div class="info-row" *ngIf="editingCard?.cardNumber === card.cardNumber">
+              <span class="info-label">Status:</span>
+              <select [(ngModel)]="editingCardStatus" class="form-input" style="width: auto;">
+                <option [value]="0">Active</option>
+                <option [value]="1">Blocked</option>
+                <option [value]="2">Expired</option>
+              </select>
+            </div>
+            <div class="info-row">
+              <span class="info-label">CVV:</span>
+              <span class="info-value">***</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button *ngIf="editingCard?.cardNumber !== card.cardNumber" class="btn btn-secondary btn-sm" (click)="editCard(card)">✏️ Edit</button>
+            <button *ngIf="editingCard?.cardNumber === card.cardNumber" class="btn btn-primary btn-sm" (click)="updateCard()" [disabled]="isLoading">{{ isLoading ? 'Saving...' : 'Save' }}</button>
+            <button *ngIf="editingCard?.cardNumber === card.cardNumber" class="btn btn-secondary btn-sm" (click)="cancelCardEdit()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noCards>
+        <div class="empty-state">
+          <h3>No ATM Cards Found</h3>
+          <p>Issue your first ATM card to get started.</p>
+          <button class="btn btn-primary" (click)="currentView = 'cards'">
+            ➕ Issue New Card
+          </button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Reports -->
+    <div *ngIf="currentView === 'reports'" class="content-section">
+      <h2 class="section-title">Reports & Logs</h2>
+      
+      <div class="menu-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <button class="menu-btn" (click)="viewTransactions()">
+          <span class="menu-icon">📊</span>
+          <span class="menu-text">View Transactions</span>
+        </button>
+        <button *ngIf="isAdmin()" class="menu-btn" (click)="viewManagers()">
+          <span class="menu-icon">👨💼</span>
+          <span class="menu-text">View All Managers</span>
+        </button>
+      </div>
+
+      <!-- Transactions Table -->
+      <div *ngIf="showTransactions" style="margin-top: 30px;">
+        <h3 class="section-title">Recent Transactions</h3>
+        <div *ngIf="transactions.length > 0; else noTransactions" class="data-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Transaction ID</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Card Number</th>
+                <th>Date & Time</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let transaction of transactions">
+                <td>{{ transaction.transactionId || 'N/A' }}</td>
+                <td>{{ getTransactionTypeName(transaction.type || transaction.transactionType) }}</td>
+                <td>₹{{ transaction.amount | number:'1.2-2' }}</td>
+                <td>
+                {{ getMaskedCardNumber(transaction.accountNumber) }}
+              </td>
+                <td>{{ transaction.transactionDate | date:'medium' }}</td>
+                <td><span
+                  class="status" [style.color]="getStatusType(transaction.status) === 'Success' ? 'green' : 'red'">{{getStatusType(transaction.status)}}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noTransactions>
+          <div class="empty-state">
+            <p>No transactions found</p>
+          </div>
+        </ng-template>
+      </div>
+
+      <!-- Managers Table -->
+      <div *ngIf="showManagers" style="margin-top: 30px;">
+        <h3 class="section-title">All Managers</h3>
+        <div *ngIf="managers.length > 0; else noManagers" class="data-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Manager ID</th>
+                <th>Email</th>
+                <th>Created Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let manager of managers">
+                <td>{{ manager.userId || manager.id || 'N/A' }}</td>
+                <td>{{ manager.email?.replace('mailto:', '') || manager.email }}</td>
+                <td>{{ manager.createdAt | date:'medium' || 'N/A' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ng-template #noManagers>
+          <div class="empty-state">
+            <p>No managers found</p>
+          </div>
+        </ng-template>
+      </div>
+    </div>
+
+    <!-- Global Success/Error Messages -->
+    <div *ngIf="successMessage && currentView === 'menu'" class="success-message">
+      {{ successMessage }}
+    </div>
+    <div *ngIf="errorMessage && currentView === 'menu'" class="error-message">
+      {{ errorMessage }}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,25 @@
+# .NET Core/.NET 5+
+[Dd]ebug/
+[Rr]elease/
+bin/
+obj/
+*.user
+*.suo
+*.csproj.user
+
+# Node modules (if you have a frontend)
+node_modules/
+
+# Environment & secrets
+appsettings*.local.json
+*.env
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vs/
+.idea/
+*.swp

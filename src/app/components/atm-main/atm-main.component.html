@@ -1,0 +1,203 @@
+<button type="button" class="admin-login-btn" (click)="openAdminLogin($event)">
+  🔐 Login as Admin/Manager
+</button>
+
+<div class="atm-container">
+  <div class="atm-screen">
+    <div class="atm-header">
+      <h1>🏧<span class="atm-title">ATM Simulation</span> </h1>
+      <p class="atm-subtitle">Secure Banking Experience</p>
+    </div>
+    
+    <!-- Card Entry Step -->
+    <div *ngIf="currentStep === 'card'" class="step-container">
+      <form [formGroup]="cardForm" (ngSubmit)="onCardSubmit()">
+        <div class="form-group">
+          <label class="form-label">Enter 16-digit ATM Card Number <span class="required">*</span></label>
+          <input 
+            type="text" 
+            class="form-input"
+            [class.invalid-input]="cardValidationError || (cardForm.get('cardNumber')?.invalid && cardForm.get('cardNumber')?.touched)"
+            formControlName="cardNumber"
+            placeholder="1234 5678 9012 3456"
+            maxlength="19"
+            (input)="formatCardNumber($event)"
+            required>
+          <div *ngIf="cardForm.get('cardNumber')?.invalid && cardForm.get('cardNumber')?.touched" class="error-text">
+            This field is required
+          </div>
+          <div *ngIf="cardValidationError && cardForm.get('cardNumber')?.valid && !errorMessage" class="error-text">
+            ATM card not found. Please use a card issued through the admin panel.
+          </div>
+          <div *ngIf="errorMessage && cardForm.get('cardNumber')?.valid" class="error-text">
+            {{ errorMessage }}
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button type="submit" class="btn btn-primary" [disabled]="loading" *ngIf="!cardValidated">
+            {{ loading ? 'Validating...' : 'Enter' }}
+          </button>
+          
+          <button type="button" class="btn btn-primary" (click)="proceedToLanguage()" *ngIf="cardValidated && hasPinSet">
+            Continue →
+          </button>
+        </div>
+        
+        <div class="link-actions" *ngIf="cardValidated">
+          <a href="#" 
+             class="action-link" 
+             [class.disabled]="!hasPinSet" 
+             (click)="forgotPin($event)">
+            🔒 Forgot PIN?
+          </a>
+          <a href="#" 
+             class="action-link" 
+             [class.disabled]="hasPinSet" 
+             (click)="setDefaultPin($event)">
+            🔑 Set Default PIN
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <!-- OTP and PIN Update Step -->
+    <div *ngIf="currentStep === 'otp'" class="step-container">
+      <h2 class="step-title">Enter OTP and New PIN</h2>
+      <form [formGroup]="otpForm" (ngSubmit)="onOtpSubmit()">
+        <div class="form-group">
+          <label class="form-label">OTP <span class="required">*</span></label>
+          <input 
+            type="text" 
+            class="form-input" 
+            [class.invalid-input]="otpForm.get('otp')?.invalid && otpForm.get('otp')?.touched"
+            formControlName="otp"
+            placeholder="Enter 6-digit OTP"
+            maxlength="6"
+            pattern="[0-9]*"
+            (input)="formatOTP($event)"
+            (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+            autofocus>
+          <div *ngIf="otpForm.get('otp')?.invalid && otpForm.get('otp')?.touched" class="error-text">
+            <span *ngIf="otpForm.get('otp')?.errors?.['required']">OTP is required</span>
+            <span *ngIf="otpForm.get('otp')?.errors?.['pattern']">OTP must be 6 digits</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">New 4-digit PIN <span class="required">*</span></label>
+          <input 
+            type="password" 
+            class="form-input" 
+            [class.invalid-input]="otpForm.get('newPin')?.invalid && otpForm.get('newPin')?.touched"
+            formControlName="newPin"
+            placeholder="Enter new PIN"
+            maxlength="4"
+            pattern="[0-9]*"
+            (input)="formatPIN($event, 'newPin')"
+            (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()">
+          <div *ngIf="otpForm.get('newPin')?.invalid && otpForm.get('newPin')?.touched" class="error-text">
+            <span *ngIf="otpForm.get('newPin')?.errors?.['required']">PIN is required</span>
+            <span *ngIf="otpForm.get('newPin')?.errors?.['pattern']">PIN must be exactly 4 digits</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Confirm 4-digit PIN <span class="required">*</span></label>
+          <input 
+            type="password" 
+            class="form-input" 
+            [class.invalid-input]="otpForm.get('confirmPin')?.invalid && otpForm.get('confirmPin')?.touched"
+            formControlName="confirmPin"
+            placeholder="Confirm new PIN"
+            maxlength="4"
+            pattern="[0-9]*"
+            (input)="formatPIN($event, 'confirmPin')"
+            (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()">
+          <div *ngIf="otpForm.get('confirmPin')?.invalid && otpForm.get('confirmPin')?.touched" class="error-text">
+            <span *ngIf="otpForm.get('confirmPin')?.errors?.['required']">Confirm PIN is required</span>
+            <span *ngIf="otpForm.get('confirmPin')?.errors?.['pattern']">PIN must be exactly 4 digits</span>
+          </div>
+          <div *ngIf="otpForm.errors?.['pinMismatch'] && otpForm.get('confirmPin')?.touched" class="error-text">
+            PINs do not match
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button type="submit" class="btn btn-primary" [disabled]="loading">
+            {{ loading ? 'Updating PIN...' : 'Update PIN' }}
+          </button>
+          <button type="button" class="btn btn-danger" (click)="exit()">
+            Exit
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Success Message -->
+    <div *ngIf="successMessage" class="success-message">
+      ✓ {{ successMessage }}
+    </div>
+    
+    <!-- Error Message -->
+    <div *ngIf="errorMessage" class="error-message">
+      ✕ {{ errorMessage }}
+    </div>
+  </div>
+
+  <!-- Admin Login Modal -->
+  <div *ngIf="showAdminLogin" class="modal-overlay" (click)="showAdminLogin = false">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2 class="modal-title">🔐 Admin/Manager Login</h2>
+        <button class="modal-close" (click)="showAdminLogin = false">×</button>
+      </div>
+
+      <form [formGroup]="adminForm" (ngSubmit)="onAdminLogin()">
+        <div class="form-group">
+          <label class="form-label">Email <span class="required">*</span></label>
+          <input 
+            type="email" 
+            class="form-input" 
+            [class.invalid-input]="adminForm.get('email')?.invalid && adminForm.get('email')?.touched"
+            formControlName="email"
+            placeholder="Enter your email"
+            required
+            autofocus>
+          <div *ngIf="adminForm.get('email')?.invalid && adminForm.get('email')?.touched" class="error-text">
+            <span *ngIf="adminForm.get('email')?.errors?.['required']">Email is required</span>
+            <span *ngIf="adminForm.get('email')?.errors?.['email']">Please enter a valid email address</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password <span class="required">*</span></label>
+          <input 
+            type="password" 
+            class="form-input" 
+            [class.invalid-input]="adminForm.get('password')?.invalid && adminForm.get('password')?.touched"
+            formControlName="password"
+            placeholder="Enter your password"
+            required>
+          <div *ngIf="adminForm.get('password')?.invalid && adminForm.get('password')?.touched" class="error-text">
+            Password is required
+          </div>
+        </div>
+
+        <div *ngIf="adminLoginError" class="error-message">
+          {{ adminLoginError }}
+        </div>
+
+        <div class="modal-buttons">
+          <button type="submit" class="btn btn-primary" [disabled]="loading">
+            {{ loading ? 'Logging in...' : 'Login' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="showAdminLogin = false">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
